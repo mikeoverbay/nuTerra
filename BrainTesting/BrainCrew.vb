@@ -168,6 +168,13 @@ Public Class BrainCrew
             If seats(k) = watch Then order.Add(k)
         Next
 
+        ' ---- SPOTTING, ONCE A FRAME AND BEFORE ANY BRAIN RUNS ------------
+        '
+        ' Once, not per hull: it answers for everybody in one sweep, and calling
+        ' it inside the loop would re-spot the whole field five times a frame and
+        ' hand the first hull a different picture from the last.
+        BrainSight.Tick(inp.dt, inp.hulls)
+
         Try
             For Each k In order
                 Dim s = seats(k)

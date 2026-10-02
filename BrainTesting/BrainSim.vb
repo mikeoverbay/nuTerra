@@ -201,6 +201,7 @@ Module BrainSim
         ' phase next run, which reads as "it ignores its flank point now". Reset
         ' has failed to clear a latch twice in this project already.
         BrainFlank.Rearm()
+        BrainSight.Rearm()
 
         ' THE OPENING GAP, before anything moves. A scorecard written at the
         ' end cannot ask this - by then the start is wherever the hull
