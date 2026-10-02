@@ -173,7 +173,14 @@ Public Class BrainCrew
                 Dim s = seats(k)
                 If s >= n Then Continue For
                 BrainRadar.HULL = s
-                BrainPath.Aim(s)
+                ' FLANK OR ROAD, never both - they write the same global.
+                ' BrainGoal.Target has one slot, so two things aiming it would
+                ' leave whichever ran last in charge and look like neither.
+                If BrainFlank.On_ Then
+                    BrainFlank.Aim(s, inp.hulls(s).pos)
+                Else
+                    BrainPath.Aim(s)
+                End If
                 take(o, minds(k).Tick(inp), s)
             Next
         Finally

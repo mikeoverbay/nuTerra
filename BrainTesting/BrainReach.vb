@@ -282,6 +282,29 @@ Module BrainReach
         Return lv
     End Function
 
+    ''' <summary>
+    ''' THE NEAREST POINT A HULL THIS WIDE COULD STAND, or nothing near here.
+    '''
+    ''' Public because flank points are chosen by arithmetic and the map is not
+    ''' consulted when they are. A goal in the rocks is unreachable and every
+    ''' route to it reads as blocked - pair 7 was a hand-placed marker 3.3 m
+    ''' inside a rock face and cost a day of blaming the driving. A point the
+    ''' code invents would do that silently and often, so it gets checked.
+    ''' </summary>
+    Public Function NearestStandable(p As Vector2, radius As Single) As Vector2?
+        If Not BrainNav.Ready Then Return Nothing
+        If Not ensure_grid() Then Return Nothing
+        Dim lv = ensure_level(radius)
+        If lv Is Nothing Then Return Nothing
+        Dim gc = BrainNav.ColOf(p.X) \ grain, gr = BrainNav.RowOf(p.Y) \ grain
+        If gc < 0 OrElse gr < 0 OrElse gc >= w OrElse gr >= h Then Return Nothing
+        Dim key = gr * w + gc
+        ' Already fine - hand back the point itself rather than a cell centre,
+        ' so a good point is never nudged.
+        If lv.pass_(key) Then Return p
+        Return nearest_pass(lv, key)
+    End Function
+
     ''' <summary>Flood out from one goal. The only per-goal cost.</summary>
     Private Function flood(lv As Level, key As Integer, goal As Vector2) As Field
         Dim f As New Field With {.at = goal}
