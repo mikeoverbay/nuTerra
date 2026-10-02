@@ -863,6 +863,26 @@ Module BrainNav
         Return CInt(Math.Floor((z - z0) / cell))
     End Function
 
+    ''' <summary>
+    ''' THE CENTRE OF A CELL, IN WORLD METRES - the inverse of ColOf/RowOf.
+    '''
+    ''' Z IS FLIPPED IN THAT PAIR and only on the bake path: RowOf reads
+    ''' (z_top - z) from a bake and (z - z0) otherwise. Inverting the wrong one
+    ''' mirrors every answer about the far half of the map, which is the kind of
+    ''' mistake that reads as a navigation bug for a week.
+    ''' </summary>
+    Public Function WorldOf(col As Integer, row As Integer) As Vector2
+        Dim cell = If(FromBake, sq_cell, CELL_M)
+        Dim wx = x0 + (col + 0.5F) * cell
+        Dim wz As Single
+        If FromBake Then
+            wz = z_top - (row + 0.5F) * cell
+        Else
+            wz = z0 + (row + 0.5F) * cell
+        End If
+        Return New Vector2(wx, wz)
+    End Function
+
     ' CellHeight, its hcell plane and CellHeightHits are GONE. Their only
     ' caller was the radar's slope test, and the terrain angle that test asked
     ' about is settled in bit 0 before the brain ever starts. The plane was

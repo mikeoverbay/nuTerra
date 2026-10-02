@@ -290,9 +290,22 @@ Module BrainReach
             ' hull will then report "no route" and the cause is the goal, not the
             ' map and not the driving. Cached as a failure so it is said once
             ' rather than every tick.
-            LogThis("brain: reach - THE GOAL AT ({0:0.0}, {1:0.0}) IS NOT PASSABLE for a " &
-                    "hull {2:0.0} m wide. Every route will read as blocked because there " &
-                    "is nowhere to arrive.", goal.X, goal.Y, lv.r * 2.0F)
+            Dim fix = nearest_pass(lv, key)
+            If fix.HasValue Then
+                ' Not 'd' - that is the flood's distance array in this scope.
+                Dim away = (fix.Value - goal).Length
+                LogThis("brain: reach - THE GOAL AT ({0:0.0}, {1:0.0}) IS NOT PASSABLE for a " &
+                        "hull {2:0.0} m wide - nothing can arrive there. The nearest spot " &
+                        "this hull could stand is {3:0.0} m away at ({4:0.0}, {5:0.0}); " &
+                        "move the marker there and the route exists.",
+                        goal.X, goal.Y, lv.r * 2.0F, away, fix.Value.X, fix.Value.Y)
+            Else
+                LogThis("brain: reach - THE GOAL AT ({0:0.0}, {1:0.0}) IS NOT PASSABLE for a " &
+                        "hull {2:0.0} m wide, and nothing within {3:0} m of it is either. " &
+                        "This is not a marker a few metres out of place.",
+                        goal.X, goal.Y, lv.r * 2.0F,
+                        BrainTune.Get_("fixsearch", 60.0F))
+            End If
             Return f
         End If
 
@@ -330,6 +343,52 @@ Module BrainReach
                 goal.X, goal.Y, Ms, seen, n, 100.0 * seen / n,
                 lv.fields.Count + 1, Builds, Hits, Sets)
         Return f
+    End Function
+
+    ''' <summary>
+    ''' THE NEAREST CELL THIS HULL COULD STAND IN, or nothing within reach.
+    '''
+    ''' "I cant see end. I think its in rocks" - the owner, looking at a goal
+    ''' the brain had already called unpassable. He was right, and being right
+    ''' was not enough: a marker in the rocks needs somewhere to go, and until
+    ''' this nothing could name it.
+    '''
+    ''' Rings outward over the COARSE grid, so the answer is only as precise as
+    ''' the flood is - which is the right precision, because it is the flood
+    ''' that has to be able to arrive there. Reported in metres so the number
+    ''' means something without knowing the cell size.
+    ''' </summary>
+    Private Function nearest_pass(lv As Level, key As Integer) As Vector2?
+        Dim c0 = key Mod w, r0 = key \ w
+        Dim far = Math.Max(1, CInt(BrainTune.Get_("fixsearch", 60.0F) /
+                                   Math.Max(0.1F, cell * grain)))
+        For rad = 1 To far
+            Dim best = -1
+            Dim bestD2 = Integer.MaxValue
+            ' The ring, not the filled square - so the FIRST hit at this radius
+            ' is the closest one and the search stops at the right distance.
+            For dr = -rad To rad
+                For dc = -rad To rad
+                    If Math.Max(Math.Abs(dr), Math.Abs(dc)) <> rad Then Continue For
+                    Dim c = c0 + dc, r = r0 + dr
+                    If c < 0 OrElse r < 0 OrElse c >= w OrElse r >= h Then Continue For
+                    If Not lv.pass_(r * w + c) Then Continue For
+                    Dim d2 = dc * dc + dr * dr
+                    If d2 < bestD2 Then
+                        bestD2 = d2
+                        best = r * w + c
+                    End If
+                Next
+            Next
+            If best >= 0 Then
+                ' Back to the FINE cell at this coarse block's centre, because
+                ' that is the point the downsample actually tested.
+                Dim bc = best Mod w, br = best \ w
+                Return BrainNav.WorldOf(bc * grain + grain \ 2,
+                                        br * grain + grain \ 2)
+            End If
+        Next
+        Return Nothing
     End Function
 
     Private Sub step_(lv As Level, d() As UShort, j As Integer, nd As UShort,
