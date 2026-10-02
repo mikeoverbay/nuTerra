@@ -16,7 +16,13 @@ Module BrainTanks
         Public team As Integer            ' 1 or 2
         Public tag As String              ' e.g. "R110_Object_260"
         Public vehicle As TankVehicle
-        Public spawn As Vector2           ' world XZ, fixed
+        ''' <summary>
+        ''' World XZ, and LIVE - BrainSim.Apply writes `b.spawn = want` on every
+        ''' step it accepts, so this is where the hull IS, not where it started.
+        ''' The comment here said "fixed" for weeks and sent a reader looking for
+        ''' a current-position field that does not exist.
+        ''' </summary>
+        Public spawn As Vector2
         ''' <summary>Ground height at the spawn, sampled AFTER the terrain is
         ''' up. 0 when there is no terrain - the hull then sits at sea level
         ''' rather than vanishing, which is easier to diagnose than absence.</summary>

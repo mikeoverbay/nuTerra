@@ -513,6 +513,17 @@ Module BrainPanel
             BrainNodes.SHOW = Not BrainNodes.SHOW
         End If
 
+        ' ---- THE OBSERVER'S PANEL, INSIDE THIS FRAME ---------------------
+        '
+        ' HERE AND NOT IN BrainWindow. It was called there, straight after this
+        ' function returns - which is AFTER ctl.Render() has closed the ImGui
+        ' frame. ImGui.Begin outside a frame does not throw and does not draw: the
+        ' app sat with its window up and its log frozen at 24 lines, having never
+        ' reached "WORLD ON SCREEN", and no exception reached stderr. It read
+        ' exactly like a hang in the panel's own content, and bisecting the
+        ' content proved it was not - both halves disabled hung just the same.
+        BrainTeams.Draw()
+
         ctl.Render()
         Return act
     End Function

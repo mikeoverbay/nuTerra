@@ -202,6 +202,7 @@ Module BrainSim
         ' has failed to clear a latch twice in this project already.
         BrainFlank.Rearm()
         BrainSight.Rearm()
+        BrainLife.Rearm()
 
         ' THE OPENING GAP, before anything moves. A scorecard written at the
         ' end cannot ask this - by then the start is wherever the hull

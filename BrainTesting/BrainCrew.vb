@@ -174,6 +174,8 @@ Public Class BrainCrew
         ' it inside the loop would re-spot the whole field five times a frame and
         ' hand the first hull a different picture from the last.
         BrainSight.Tick(inp.dt, inp.hulls)
+        ' Shells in the air land here, before any brain reads a health value.
+        BrainLife.Tick(inp.dt, inp.hulls)
 
         Try
             For Each k In order

@@ -101,13 +101,28 @@ Module BrainGun
         If me_ < 0 OrElse me_ >= BrainTanks.Bodies.Count Then Return False
         Dim mine = BrainTanks.Bodies(me_)
 
+        ' ---- THE NEAREST ENEMY WE CAN ACTUALLY SEE -----------------------
+        '
+        ' This took the nearest tank of ANY TEAM, with no line of sight and no
+        ' range limit. It was written when the test was two tanks in a field and
+        ' is plainly wrong for a match: a hull would lay its gun on the teammate
+        ' beside it, and on tanks the far side of a hill.
+        '
+        ' BrainSight answers all three questions at once - it only reports the
+        ' other team, only within view range, and only with a clear line. Age
+        ' zero, because a REMEMBERED contact is a place a tank used to be and
+        ' shooting at it is shooting at nothing.
+        '
+        ' And never a wreck: dead is dead, so a destroyed hull stops being a
+        ' target rather than soaking the rest of the match.
         Dim best = Single.MaxValue
-        For i = 0 To BrainTanks.Bodies.Count - 1
-            If i = me_ Then Continue For
-            Dim d = (BrainTanks.Bodies(i).spawn - mine.spawn).LengthSquared
+        For Each c In BrainSight.Seen(me_)
+            If c.ageS > 0.0001F Then Continue For
+            If Not BrainLife.Alive(c.hull) Then Continue For
+            Dim d = c.rangeM * c.rangeM
             If d < best Then
                 best = d
-                atHull = i
+                atHull = c.hull
             End If
         Next
         If atHull < 0 Then Return False
@@ -261,9 +276,22 @@ Module BrainGun
     ''' clock. Reporting them together would make a tank that never fires
     ''' impossible to diagnose.
     ''' </summary>
+    ''' <summary>
+    ''' A DEAD GUNNER CANNOT AIM, and a destroyed tank does not shoot.
+    '''
+    ''' "Some shots kiil crew depending on hit area. dead gunners can't aim." -
+    ''' the owner. Asked here rather than in the brain so every path to a shot
+    ''' goes through it, including any added later.
+    ''' </summary>
+    Public Function Crewed(me_ As Integer) As Boolean
+        Return BrainLife.Alive(me_) AndAlso BrainLife.GunnerUp(me_)
+    End Function
+
     Public Function MayFire(me_ As Integer, tWant As Single, gWant As Single) As Boolean
         If BrainTanks.Bodies Is Nothing OrElse me_ < 0 OrElse
            me_ >= BrainTanks.Bodies.Count Then Return False
+        ' No crew, no shot - see Crewed.
+        If Not Crewed(me_) Then Return False
         Dim b = BrainTanks.Bodies(me_)
         Dim tol = BrainTune.Get_("laydeg", 1.5F)
         If Math.Abs(wrap180(tWant - b.turretYawDeg)) > tol Then Return False
@@ -330,6 +358,18 @@ Module BrainGun
             .point = endPt,
             .normal = -dir,
             .range = dist}
+
+        ' ---- AND PUT A SHELL IN THE AIR, NOT A HIT ON THE BOOKS ---------
+        '
+        ' The resolution above is hitscan - BrainMates.Along answers now - but the
+        ' tracer takes dist/mps to arrive, a quarter of a second over 300 m at
+        ' 1200 m/s. Applying damage here would destroy a tank visibly before
+        ' anything reached it, so the hit flies and lands in BrainLife.
+        If landed Then
+            Dim pierce = 0.0F
+            If b.vehicle IsNot Nothing Then pierce = b.vehicle.shellPiercing
+            BrainLife.Incoming(me_, who, endPt, dist, mps, pierce)
+        End If
 
         Dim spec = TankBlast.Lookup(If(b.vehicle Is Nothing, "", b.vehicle.recoilEffectName))
         pool(me_).Fire(eye, dir, spec, h, mps)
