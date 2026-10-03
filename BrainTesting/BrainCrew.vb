@@ -80,13 +80,29 @@ Public Class BrainCrew
     End Property
 
     ''' <summary>
-    ''' WHO DRIVES: everybody on the watched hull's team.
+    ''' WHO DRIVES: the watched hull's team, or BOTH of them.
     '''
-    ''' The team rather than the whole roster, because the other side is
-    ''' scenery for now - ten tanks converging on two bases from both ends is
-    ''' a different experiment and not the one that was asked for. Team is
-    ''' read off the hull currently being watched, so the side you are looking
-    ''' at is the side that drives.
+    ''' One team was right while the other side was scenery, and it is wrong now:
+    ''' the observer panel shows five motionless dots for team 2, every kill in
+    ''' the combat measurements is team 1 shooting a stationary target, and
+    ''' nothing about comms or evasion can be judged against an enemy that does
+    ''' not behave. `tune=bothteams=1` crews the whole roster.
+    '''
+    ''' OFF BY DEFAULT, and not out of caution. Every sweep in this project runs
+    ''' perteam=1 and measures hull 0's driving against a parked opponent. Crewing
+    ''' both teams by default would silently change what all of those numbers
+    ''' mean - the 18 of 18, the arrival times, the determinism - and a
+    ''' measurement whose conditions moved without being mentioned is worse than
+    ''' no measurement.
+    '''
+    ''' NOTHING DOWNSTREAM NEEDED CHANGING, which is why this is one line.
+    ''' BrainPath.assign_team is already called for teams 1 AND 2, BrainFlank
+    ''' takes its forward and across axes from each hull's own team, BrainGun now
+    ''' picks targets through BrainSight which only ever reports the other side,
+    ''' and BrainLife is per hull. The restriction was vestigial.
+    '''
+    ''' Team is read off the hull currently being watched, so when it is one side,
+    ''' the side you are looking at is the side that drives.
     '''
     ''' `tune=crew=N` caps it, and that is the bisect handle: crew=1 is the
     ''' old single-tank behaviour exactly, so "did the crew break this" is one
@@ -102,12 +118,18 @@ Public Class BrainCrew
         Dim team = BrainTanks.Bodies(watch).team
         Dim cap = CInt(Math.Max(1.0F, BrainTune.Get_("crew", 99.0F)))
 
+        Dim both = BrainTune.Get_("bothteams", 0.0F) > 0.0F
         For i = 0 To BrainTanks.Bodies.Count - 1
-            If BrainTanks.Bodies(i).team <> team Then Continue For
+            If Not both AndAlso BrainTanks.Bodies(i).team <> team Then Continue For
             If seats.Count >= cap Then Exit For
             seats.Add(i)
             minds.Add(make())
         Next
+        If both Then
+            LogThis("brain: BOTH TEAMS crewed - {0} brain(s). Every sweep number in " &
+                    "this project was measured with one team driving and the other " &
+                    "parked, so they do not transfer.", seats.Count)
+        End If
 
         ' THE WATCHED HULL MUST BE ONE OF THE DRIVERS, or the camera sits on a
         ' parked tank and the app looks broken while four others drive off

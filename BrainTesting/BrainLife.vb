@@ -134,6 +134,10 @@ Module BrainLife
         Return of_(hull).pens
     End Function
 
+    Public Function Bounces(hull As Integer) As Integer
+        Return of_(hull).bounces
+    End Function
+
     Public Function CrewLost(hull As Integer) As Integer
         Dim t = of_(hull)
         Dim n = 0

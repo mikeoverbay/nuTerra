@@ -99,8 +99,30 @@ Module BrainTeams
         ImGui.Columns(1)
 
         ImGui.Separator()
-        ImGui.TextDisabled(String.Format("kills {0}   |   hp, armour and shell damage are " &
-                                         "PLACEHOLDERS - see BrainLife", BrainLife.Kills))
+        ' ---- TOTALS ON SCREEN, NOT IN A CAPPED LOG LINE -------------------
+        '
+        ' Three times in one day a throttled log hid the number being looked for:
+        ' dead ends capped at 8, the downhill report at 6, and BrainGun's FIRES at
+        ' 8 - which made four shots a side read as the whole match. A total that
+        ' is always current cannot do that, and the panel is where it gets read.
+        Dim a1 = 0, a2 = 0, p1 = 0, p2 = 0, k1 = 0, k2 = 0
+        For i = 0 To bodies.Count - 1
+            If bodies(i).team = 2 Then
+                a2 += BrainLife.Hits(i) : p2 += BrainLife.Pens(i)
+                If Not BrainLife.Alive(i) Then k2 += 1
+            Else
+                a1 += BrainLife.Hits(i) : p1 += BrainLife.Pens(i)
+                If Not BrainLife.Alive(i) Then k1 += 1
+            End If
+        Next
+        ' TAKEN, not dealt - a1 is what team 1 absorbed. Dealt would need the
+        ' shooter recorded per hit and taken is the number that explains a bar.
+        ImGui.TextDisabled(String.Format("taken  T1 {0} hit/{1} pen/{2} lost   " &
+                                         "T2 {3} hit/{4} pen/{5} lost",
+                                         a1, p1, k1, a2, p2, k2))
+        ImGui.TextDisabled(String.Format("shots fired {0}   |   hp, armour and shell " &
+                                         "damage are PLACEHOLDERS - see BrainLife",
+                                         BrainGun.Fired))
         ImGui.End()
     End Sub
 
