@@ -631,6 +631,7 @@ try_again:
         ' While the load runs, and not otherwise. It reports something that is
         ' happening; when nothing is happening it is a list in the way of the
         ' thing it just loaded.
+        If MAP_ONLY Then Return
         If MapTanks.LoadRows.Count = 0 OrElse Not MapTanks.Loading Then Return
 
         Dim line = ImGui.GetTextLineHeightWithSpacing()
@@ -2009,7 +2010,10 @@ try_again:
                                          "Nothing is lit by them yet - this is what was authored.")
                     End If
                 End If
-                If ImGui.CollapsingHeader("TANKS!") Then
+                ' EVERY TANK, NAVIGATION AND SIM CONTROL IS IN THIS ONE HEADER,
+                ' which is why hiding all of it costs one line: loading, routes,
+                ' the sim, the timing probe and the ray overlays are inside it.
+                If Not MAP_ONLY AndAlso ImGui.CollapsingHeader("TANKS!") Then
                     ' THE VEHICLES ARE NOT LOADED AT MAP LOAD. Thirty of them
                     ' is seconds and hundreds of megabytes on a map that
                     ' otherwise has nothing to do with them, so it is a button.
@@ -2767,35 +2771,41 @@ try_again:
                 If ImGui.CollapsingHeader("Shadow Mapping") Then
                     ' Which of the four baked tiles each shadowed pixel came
                     ' from. Only meaningful while the tiled path is running.
-                    ImGui.Checkbox("Tanks cast", TANK_CAST_SHADOW)
-                    ImGui.Checkbox("PAINT tank shadows green", TANK_SHADOW_DEBUG)
-                    If ImGui.IsItemHovered() Then
-                        ImGui.SetTooltip("Green where a tank casts, over" & vbLf &
-                                         "everything, instead of shadowing." & vbLf &
-                                         "The baked shadow is taken out of the" & vbLf &
-                                         "comparison, so a tank shadow falling" & vbLf &
-                                         "inside a building's is still visible.")
-                    End If
-                    If ImGui.IsItemHovered() Then
-                        ImGui.SetTooltip("A 512 shadow map per tank, rebuilt" & vbLf &
-                                         "every frame. The sun map is baked once" & vbLf &
-                                         "at load and cannot hold anything that" & vbLf &
-                                         "moves, so a tank casts from its own" & vbLf &
-                                         "map or not at all." & vbLf &
-                                         "Draws the hull BOX today - the mesh" & vbLf &
-                                         "draw belongs to the tank session.")
-                    End If
-                    ImGui.SliderFloat("Cast range m", TANK_SHADOW_RANGE, 20.0, 800.0)
-                    If ImGui.IsItemHovered() Then
-                        ImGui.SetTooltip("Past this a tank gets no map at all," & vbLf &
-                                         "and the shader skips it per pixel." & vbLf &
-                                         "Its shadow is a few pixels by then.")
-                    End If
-                    ImGui.SliderFloat("Fade from", TANK_SHADOW_FADE, 0.1, 1.0)
-                    If ImGui.IsItemHovered() Then
-                        ImGui.SetTooltip("Fraction of the range where the fade" & vbLf &
-                                         "starts. Without it a tank crossing the" & vbLf &
-                                         "boundary pops.")
+                    ' THE WHOLE FIRST BLOCK OF THIS HEADER IS TANK SHADOWS - what
+                    ' casts, how far, and the fade at the edge - and none of it
+                    ' says anything with no tanks in the scene. The map's own
+                    ' shadow controls start after the separator below.
+                    If Not MAP_ONLY Then
+                        ImGui.Checkbox("Tanks cast", TANK_CAST_SHADOW)
+                        ImGui.Checkbox("PAINT tank shadows green", TANK_SHADOW_DEBUG)
+                        If ImGui.IsItemHovered() Then
+                            ImGui.SetTooltip("Green where a tank casts, over" & vbLf &
+                                             "everything, instead of shadowing." & vbLf &
+                                             "The baked shadow is taken out of the" & vbLf &
+                                             "comparison, so a tank shadow falling" & vbLf &
+                                             "inside a building's is still visible.")
+                        End If
+                        If ImGui.IsItemHovered() Then
+                            ImGui.SetTooltip("A 512 shadow map per tank, rebuilt" & vbLf &
+                                             "every frame. The sun map is baked once" & vbLf &
+                                             "at load and cannot hold anything that" & vbLf &
+                                             "moves, so a tank casts from its own" & vbLf &
+                                             "map or not at all." & vbLf &
+                                             "Draws the hull BOX today - the mesh" & vbLf &
+                                             "draw belongs to the tank session.")
+                        End If
+                        ImGui.SliderFloat("Cast range m", TANK_SHADOW_RANGE, 20.0, 800.0)
+                        If ImGui.IsItemHovered() Then
+                            ImGui.SetTooltip("Past this a tank gets no map at all," & vbLf &
+                                             "and the shader skips it per pixel." & vbLf &
+                                             "Its shadow is a few pixels by then.")
+                        End If
+                        ImGui.SliderFloat("Fade from", TANK_SHADOW_FADE, 0.1, 1.0)
+                        If ImGui.IsItemHovered() Then
+                            ImGui.SetTooltip("Fraction of the range where the fade" & vbLf &
+                                             "starts. Without it a tank crossing the" & vbLf &
+                                             "boundary pops.")
+                        End If
                     End If
                     ImGui.Separator()
 

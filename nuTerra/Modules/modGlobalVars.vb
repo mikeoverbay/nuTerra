@@ -1228,6 +1228,30 @@ Module modGlobalVars
 
     Public TANK_NAV_DUMP As Boolean = False
 
+    ''' <summary>
+    ''' A MAP EXPLORER AND NOTHING ELSE. True hides every tank, navigation and
+    ''' simulation control.
+    '''
+    ''' The owner, 2026-10-30, of the published build: "I want to remove or
+    ''' hide all the stuff about navigation and drawing tanks and all of
+    ''' that. I just want to be able to let people explore the map."
+    '''
+    ''' TRUE BY DEFAULT, because the default is what gets published. A plain
+    ''' `nuTerra.exe 19_monastery` is the explorer now, and nothing has to be
+    ''' remembered at package time for that to hold.
+    '''
+    ''' HIDES, DOES NOT REMOVE. Every control is still compiled and every
+    ''' global still works; the panels are simply not submitted. Deleting them
+    ''' would have deleted the only way to reach a tank sim two sessions are
+    ''' still working on, and "remove or hide" left the choice open.
+    '''
+    ''' IT TURNS ITSELF OFF when the command line asks for tanks - see
+    ''' Program.vb. Existing launch lines keep working untouched, and nobody
+    ''' has to pair `tanks` with a second flag to get the panel that drives
+    ''' it.
+    ''' </summary>
+    Public MAP_ONLY As Boolean = True
+
     Public TANK_AUTOLOAD As Boolean = False
 
     ''' <summary>Set by the button. Cleared once the load has run.</summary>

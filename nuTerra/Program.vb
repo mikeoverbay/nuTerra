@@ -317,6 +317,31 @@ Module Program
             End If
         Next
 
+        ' THE TANK UI FOLLOWS THE COMMAND LINE. Asking for tanks and then not
+        ' being given the panel that drives them would be a trap, so any
+        ' tank-shaped argument turns the explorer-only default off. `dev` does
+        ' it on its own, for working on the panel without loading a fleet.
+        '
+        ' SCANNED FROM THE RAW ARGS rather than inferred from the globals they
+        ' set, because not all of them set one: `routes` is read inside
+        ' TankRenderer straight off GetCommandLineArgs and leaves nothing here
+        ' to test.
+        For Each a In args
+            Dim la = a.Trim().ToLowerInvariant()
+            If la = "dev" OrElse la = "tanks" OrElse la = "routes" OrElse
+               la.StartsWith("solo=") OrElse la.StartsWith("perteam=") OrElse
+               la.StartsWith("ai=") Then
+                MAP_ONLY = False
+                Exit For
+            End If
+        Next
+        ' SAID OUT LOUD. A published build quietly in a different mode from the
+        ' one someone expects is the kind of thing that gets reported as a
+        ' missing feature, so the log states which it is either way.
+        LogThis("tank: {0}", If(MAP_ONLY,
+                "map explorer only - tank, navigation and sim panels hidden (pass dev or tanks for them)",
+                "full build - tank and navigation panels shown"))
+
         ' Applied after the loop so "settle=600 snapquit" and "snapquit
         ' settle=600" behave the same. Only meaningful when a snap was asked
         ' for at all.
